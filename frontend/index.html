@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>AVI Token</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      font-family: 'Segoe UI', Arial, sans-serif;
+      background: #0f1117;
+      color: #e2e8f0;
+      min-height: 100vh;
+    }
+
+    header {
+      background: #1a1d2e;
+      border-bottom: 1px solid #2d3748;
+      padding: 1rem 2rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .logo { font-size: 1.4rem; font-weight: 700; color: #7c3aed; letter-spacing: 1px; }
+    .logo span { color: #a78bfa; }
+
+    #connectBtn {
+      background: #7c3aed;
+      color: white;
+      border: none;
+      padding: 0.5rem 1.2rem;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 0.9rem;
+      font-weight: 600;
+      transition: background 0.2s;
+    }
+    #connectBtn:hover { background: #6d28d9; }
+
+    .container { max-width: 900px; margin: 2rem auto; padding: 0 1.5rem; }
+
+    .wallet-info {
+      background: #1a1d2e;
+      border: 1px solid #2d3748;
+      border-radius: 12px;
+      padding: 1rem 1.5rem;
+      margin-bottom: 1.5rem;
+      font-size: 0.85rem;
+      color: #94a3b8;
+      display: none;
+    }
+    .wallet-info.visible { display: block; }
+    .wallet-info strong { color: #a78bfa; }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 1rem;
+      margin-bottom: 2rem;
+    }
+
+    .stat-card {
+      background: #1a1d2e;
+      border: 1px solid #2d3748;
+      border-radius: 12px;
+      padding: 1.2rem;
+    }
+    .stat-card .label { font-size: 0.75rem; color: #64748b; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 0.4rem; }
+    .stat-card .value { font-size: 1.4rem; font-weight: 700; color: #a78bfa; }
+    .stat-card .sub { font-size: 0.75rem; color: #475569; margin-top: 0.2rem; }
+
+    .panels {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1.5rem;
+      margin-bottom: 1.5rem;
+    }
+
+    @media (max-width: 600px) { .panels { grid-template-columns: 1fr; } }
+
+    .panel {
+      background: #1a1d2e;
+      border: 1px solid #2d3748;
+      border-radius: 12px;
+      padding: 1.5rem;
+    }
+    .panel h3 { font-size: 0.95rem; font-weight: 600; color: #cbd5e1; margin-bottom: 1rem; border-bottom: 1px solid #2d3748; padding-bottom: 0.75rem; }
+
+    label { display: block; font-size: 0.8rem; color: #64748b; margin-bottom: 0.3rem; margin-top: 0.8rem; }
+
+    input {
+      width: 100%;
+      background: #0f1117;
+      border: 1px solid #374151;
+      border-radius: 8px;
+      padding: 0.6rem 0.8rem;
+      color: #e2e8f0;
+      font-size: 0.9rem;
+      outline: none;
+      transition: border 0.2s;
+    }
+    input:focus { border-color: #7c3aed; }
+
+    button.action {
+      width: 100%;
+      margin-top: 1rem;
+      background: #7c3aed;
+      color: white;
+      border: none;
+      padding: 0.65rem;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 0.9rem;
+      font-weight: 600;
+      transition: background 0.2s;
+    }
+    button.action:hover { background: #6d28d9; }
+    button.action:disabled { background: #374151; cursor: not-allowed; }
+
+    .burn-btn { background: #b91c1c !important; }
+    .burn-btn:hover { background: #991b1b !important; }
+
+    #log {
+      background: #0d0f1a;
+      border: 1px solid #2d3748;
+      border-radius: 12px;
+      padding: 1rem 1.5rem;
+      min-height: 80px;
+      font-family: monospace;
+      font-size: 0.82rem;
+    }
+    .log-entry { padding: 0.3rem 0; border-bottom: 1px solid #1e2535; }
+    .log-entry:last-child { border-bottom: none; }
+    .log-entry.success { color: #34d399; }
+    .log-entry.error { color: #f87171; }
+    .log-entry.info { color: #60a5fa; }
+
+    .not-connected {
+      text-align: center;
+      padding: 3rem;
+      color: #475569;
+    }
+    .not-connected h2 { font-size: 1.2rem; margin-bottom: 0.5rem; color: #64748b; }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="logo">AVI <span>Token</span></div>
+  <button id="connectBtn" onclick="connectWallet()">Connect Wallet</button>
+</header>
+
+<div class="container">
+
+  <div class="wallet-info" id="walletInfo">
+    Connected: <strong id="walletAddr">—</strong> &nbsp;|&nbsp; Network: <strong id="networkName">—</strong>
+  </div>
+
+  <div id="mainContent">
+    <div class="not-connected">
+      <h2>Connect your MetaMask wallet to get started</h2>
+      <p>Make sure you are on the Sepolia testnet</p>
+    </div>
+  </div>
+
+</div>
+
+<!-- Replace this with your deployed contract address -->
+<script>
+  const CONTRACT_ADDRESS = "YOUR_CONTRACT_ADDRESS_HERE";
+
+  const ABI = [
+    "function name() view returns (string)",
+    "function symbol() view returns (string)",
+    "function decimals() view returns (uint8)",
+    "function totalSupply() view returns (uint256)",
+    "function MAX_SUPPLY() view returns (uint256)",
+    "function balanceOf(address) view returns (uint256)",
+    "function transfer(address to, uint256 amount) returns (bool)",
+    "function mint(address to, uint256 amount)",
+    "function burn(uint256 amount)",
+    "function owner() view returns (address)",
+    "function getTokenInfo() view returns (string,string,uint256,uint256,uint8)",
+    "event Transfer(address indexed from, address indexed to, uint256 value)",
+    "event TokensMinted(address indexed to, uint256 amount)",
+    "event TokensBurned(address indexed from, uint256 amount)"
+  ];
+
+  let provider, signer, contract, userAddress;
+
+  function log(msg, type = "info") {
+    const el = document.getElementById("log");
+    if (!el) return;
+    const div = document.createElement("div");
+    div.className = "log-entry " + type;
+    div.textContent = new Date().toLocaleTimeString() + "  " + msg;
+    el.prepend(div);
+  }
+
+  async function connectWallet() {
+    if (!window.ethereum) {
+      alert("MetaMask not found. Please install it from metamask.io");
+      return;
+    }
+    try {
+      await window.ethereum.request({ method: "eth_requestAccounts" });
+      provider = new ethers.BrowserProvider(window.ethereum);
+      signer = await provider.getSigner();
+      userAddress = await signer.getAddress();
+      contract = new ethers.Contract(CONTRACT_ADDRESS, ABI, signer);
+
+      const network = await provider.getNetwork();
+      document.getElementById("walletAddr").textContent = userAddress.slice(0, 6) + "..." + userAddress.slice(-4);
+      document.getElementById("networkName").textContent = network.name;
+      document.getElementById("walletInfo").classList.add("visible");
+      document.getElementById("connectBtn").textContent = "Connected";
+      document.getElementById("connectBtn").disabled = true;
+
+      renderUI();
+      await refreshStats();
+      log("Wallet connected: " + userAddress, "success");
+    } catch (err) {
+      log("Connection failed: " + err.message, "error");
+    }
+  }
+
+  async function refreshStats() {
+    try {
+      const [bal, total, max] = await Promise.all([
+        contract.balanceOf(userAddress),
+        contract.totalSupply(),
+        contract.MAX_SUPPLY()
+      ]);
+      document.getElementById("statBalance").textContent = parseFloat(ethers.formatEther(bal)).toLocaleString() + " AVI";
+      document.getElementById("statSupply").textContent = parseFloat(ethers.formatEther(total)).toLocaleString() + " AVI";
+      document.getElementById("statMax").textContent = parseFloat(ethers.formatEther(max)).toLocaleString() + " AVI";
+      const pct = (Number(total) / Number(max) * 100).toFixed(1);
+      document.getElementById("statPct").textContent = pct + "% minted";
+    } catch (e) {
+      log("Could not fetch stats. Check CONTRACT_ADDRESS in the code.", "error");
+    }
+  }
+
+  function renderUI() {
+    document.getElementById("mainContent").innerHTML = \`
+      <div class="stats">
+        <div class="stat-card">
+          <div class="label">Your Balance</div>
+          <div class="value" id="statBalance">Loading...</div>
+        </div>
+        <div class="stat-card">
+          <div class="label">Total Supply</div>
+          <div class="value" id="statSupply">Loading...</div>
+        </div>
+        <div class="stat-card">
+          <div class="label">Max Supply</div>
+          <div class="value" id="statMax">1,000,000 AVI</div>
+          <div class="sub" id="statPct">—</div>
+        </div>
+      </div>
+
+      <div class="panels">
+        <div class="panel">
+          <h3>Transfer Tokens</h3>
+          <label>Recipient Address</label>
+          <input id="transferTo" placeholder="0x..." />
+          <label>Amount (AVI)</label>
+          <input id="transferAmt" type="number" placeholder="100" />
+          <button class="action" onclick="transferTokens()">Send AVI</button>
+        </div>
+
+        <div class="panel">
+          <h3>Mint Tokens <span style="font-size:0.7rem;color:#475569">(owner only)</span></h3>
+          <label>Recipient Address</label>
+          <input id="mintTo" placeholder="0x..." />
+          <label>Amount (AVI)</label>
+          <input id="mintAmt" type="number" placeholder="1000" />
+          <button class="action" onclick="mintTokens()">Mint AVI</button>
+        </div>
+
+        <div class="panel">
+          <h3>Check Balance</h3>
+          <label>Any Wallet Address</label>
+          <input id="checkAddr" placeholder="0x..." />
+          <button class="action" onclick="checkBalance()">Check Balance</button>
+        </div>
+
+        <div class="panel">
+          <h3>Burn Tokens</h3>
+          <label>Amount to Burn (AVI)</label>
+          <input id="burnAmt" type="number" placeholder="100" />
+          <button class="action burn-btn" onclick="burnTokens()">Burn AVI</button>
+        </div>
+      </div>
+
+      <div>
+        <div style="font-size:0.8rem;color:#64748b;margin-bottom:0.5rem;">Transaction Log</div>
+        <div id="log"></div>
+      </div>
+    \`;
+  }
+
+  async function transferTokens() {
+    try {
+      const to = document.getElementById("transferTo").value.trim();
+      const amt = document.getElementById("transferAmt").value;
+      if (!to || !amt) return log("Please fill in all fields", "error");
+      log("Sending " + amt + " AVI to " + to + "...", "info");
+      const tx = await contract.transfer(to, ethers.parseEther(amt));
+      await tx.wait();
+      log("Transfer successful! TX: " + tx.hash.slice(0, 16) + "...", "success");
+      refreshStats();
+    } catch (e) {
+      log("Transfer failed: " + (e.reason || e.message), "error");
+    }
+  }
+
+  async function mintTokens() {
+    try {
+      const to = document.getElementById("mintTo").value.trim();
+      const amt = document.getElementById("mintAmt").value;
+      if (!to || !amt) return log("Please fill in all fields", "error");
+      log("Minting " + amt + " AVI to " + to + "...", "info");
+      const tx = await contract.mint(to, ethers.parseEther(amt));
+      await tx.wait();
+      log("Mint successful! TX: " + tx.hash.slice(0, 16) + "...", "success");
+      refreshStats();
+    } catch (e) {
+      log("Mint failed: " + (e.reason || e.message), "error");
+    }
+  }
+
+  async function burnTokens() {
+    try {
+      const amt = document.getElementById("burnAmt").value;
+      if (!amt) return log("Enter an amount to burn", "error");
+      log("Burning " + amt + " AVI...", "info");
+      const tx = await contract.burn(ethers.parseEther(amt));
+      await tx.wait();
+      log("Burn successful! TX: " + tx.hash.slice(0, 16) + "...", "success");
+      refreshStats();
+    } catch (e) {
+      log("Burn failed: " + (e.reason || e.message), "error");
+    }
+  }
+
+  async function checkBalance() {
+    try {
+      const addr = document.getElementById("checkAddr").value.trim();
+      if (!addr) return log("Enter an address", "error");
+      const bal = await contract.balanceOf(addr);
+      log("Balance of " + addr.slice(0,6) + "...: " + ethers.formatEther(bal) + " AVI", "success");
+    } catch (e) {
+      log("Check failed: " + e.message, "error");
+    }
+  }
+</script>
+
+<script src="https://cdn.jsdelivr.net/npm/ethers@6.9.0/dist/ethers.umd.min.js"></script>
+</body>
+</html>
